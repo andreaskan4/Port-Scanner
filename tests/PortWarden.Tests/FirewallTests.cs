@@ -63,8 +63,16 @@ public class FirewallTests
         var script = Path.Combine(AppContext.BaseDirectory, "firewall-lab.sh");
         var start = new ProcessStartInfo("unshare", ["-rn", "bash", script]) { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
         using var lab = Process.Start(start)!;
-        await lab.StandardInput.WriteAsync(new NftFirewall(null!).ToScript(rules));
-        lab.StandardInput.Close();
+        try
+        {
+            await lab.StandardInput.WriteAsync(new NftFirewall(null!).ToScript(rules));
+            lab.StandardInput.Close();
+        }
+        catch (IOException)
+        {
+            // It stopped before reading the rules. The checks below say why.
+        }
+
         var output = await lab.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
         var error = await lab.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
         await lab.WaitForExitAsync(TestContext.Current.CancellationToken);

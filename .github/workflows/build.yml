@@ -23,16 +23,25 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Test
-        run: dotnet test
+        shell: bash
+        run: dotnet test 2>&1 | tee -a test.log
       # These computers are thrown away afterwards, so it's safe to change their real firewall.
       - name: Test the firewall on Windows
         if: runner.os == 'Windows'
-        run: dotnet test
+        shell: bash
+        run: dotnet test 2>&1 | tee -a test.log
         env:
           PORTWARDEN_TEST_FIREWALL: 1
       - name: Test the firewall on Linux and macOS
         if: runner.os != 'Windows'
-        run: sudo env "PATH=$PATH" "HOME=$HOME" PORTWARDEN_TEST_FIREWALL=1 dotnet test
+        shell: bash
+        run: sudo env "PATH=$PATH" "HOME=$HOME" PORTWARDEN_TEST_FIREWALL=1 dotnet test 2>&1 | tee -a test.log
+      - name: Show what failed on the run's page
+        if: failure()
+        shell: bash
+        run: |
+          details=$(grep -iE -A 12 '^ *failed |error' test.log | head -80 | tr -d '\r' | sed 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }')
+          echo "::error title=Failed on ${{ matrix.os }}::$details"
 
   android:
     needs: test

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Runtime.CompilerServices;
+using System.Runtime.Versioning;
 using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.Channels;
@@ -30,7 +31,8 @@ public sealed record ScanFinished(int Open, int Closed, int NoAnswer, double Sec
 public sealed class PortScanner
 {
     private const int ParallelConnections = 200;
-    private static readonly TimeSpan ConnectTimeout = TimeSpan.FromMilliseconds(800);
+    // Windows can take 2 seconds to report a refusal (see AnswerAtOnce). Giving up earlier would mistake closed for silent.
+    private static readonly TimeSpan ConnectTimeout = TimeSpan.FromMilliseconds(OperatingSystem.IsWindows() ? 3000 : 800);
     private static readonly TimeSpan BannerTimeout = TimeSpan.FromMilliseconds(900);
 
     /// <summary>Resolves a name once and only accepts addresses on this computer or a private network.</summary>
@@ -111,6 +113,7 @@ public sealed class PortScanner
     private static async Task<(PortState, string? Banner)> ProbeAsync(IPAddress address, int port, CancellationToken cancel)
     {
         using var socket = new System.Net.Sockets.Socket(address.AddressFamily, SocketType.Stream, ProtocolType.Tcp);
+        if (OperatingSystem.IsWindows()) AnswerAtOnce(socket);
         using (var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancel))
         {
             deadline.CancelAfter(ConnectTimeout);
@@ -132,6 +135,22 @@ public sealed class PortScanner
         if (Equals(socket.LocalEndPoint, socket.RemoteEndPoint)) return (PortState.Closed, null);
 
         return (PortState.Open, await ReadBannerAsync(socket, cancel));
+    }
+
+    /// <summary>When a port refuses, Windows tries again a few times before saying so. This asks it not to, so scans are quicker.</summary>
+    [SupportedOSPlatform("windows")]
+    private static void AnswerAtOnce(System.Net.Sockets.Socket socket)
+    {
+        const int initialRetransmission = unchecked((int)0x98000011); // SIO_TCP_INITIAL_RTO
+        byte[] usualWaitNoRetries = [0xFF, 0xFF, 0xFE, 0];
+        try
+        {
+            socket.IOControl(initialRetransmission, usualWaitNoRetries, null);
+        }
+        catch (SocketException)
+        {
+            // An older Windows. The scan still works, only slower.
+        }
     }
 
     /// <summary>Many services introduce themselves. Web servers wait to be asked, so ask if nothing arrives.</summary>
