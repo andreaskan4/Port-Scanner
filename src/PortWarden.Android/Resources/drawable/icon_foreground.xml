@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A cable going through the gap in a wall -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+  <path android:fillColor="#2B4653" android:pathData="M0,44h43v20h-43z M65,44h43v20h-43z" />
+  <path android:fillColor="#C98A00" android:pathData="M48,28h12v52h-12z" />
+</vector>

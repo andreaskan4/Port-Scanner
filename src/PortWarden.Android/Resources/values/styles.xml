@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="ground">#DDE4E8</color>
+  <color name="panel">#F7F9FA</color>
+  <color name="iconGround">#DDE4E8</color>
+  <bool name="light">true</bool>
+  <style name="AppTheme" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+    <item name="android:windowBackground">@color/panel</item>
+    <item name="android:windowLightStatusBar">true</item>
+  </style>
+</resources>

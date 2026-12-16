@@ -1,0 +1,76 @@
+# Tests the app on real Linux, Windows and macOS computers, then packs it for each of them.
+# Runs by itself once this project is on GitHub. Downloads appear at the bottom of each run's page.
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Test
+        run: dotnet test
+      # These computers are thrown away afterwards, so it's safe to change their real firewall.
+      - name: Test the firewall on Windows
+        if: runner.os == 'Windows'
+        run: dotnet test
+        env:
+          PORTWARDEN_TEST_FIREWALL: 1
+      - name: Test the firewall on Linux and macOS
+        if: runner.os != 'Windows'
+        run: sudo env "PATH=$PATH" "HOME=$HOME" PORTWARDEN_TEST_FIREWALL=1 dotnet test
+
+  android:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: 21
+      - run: dotnet workload install android
+      - run: ANDROID_DOTNET="$(dirname "$(readlink -f "$(which dotnet)")")" ./build-android.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PortWarden-Android
+          path: portable/android/PortWarden.apk
+
+  package:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Pack for every system
+        run: |
+          for system in win-x64 win-arm64 linux-x64 linux-arm64 osx-arm64 osx-x64; do
+            dotnet publish src/PortWarden -p:PublishProfile=portable -r $system
+          done
+          mkdir downloads && cd portable
+          for system in win-*; do zip -qr "../downloads/PortWarden-$system.zip" "$system"; done
+          # tar keeps the permission to run the program, which zip files can lose
+          for system in linux-* osx-*; do tar czf "../downloads/PortWarden-$system.tar.gz" "$system"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PortWarden
+          path: downloads

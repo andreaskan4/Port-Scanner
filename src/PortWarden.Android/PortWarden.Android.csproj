@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Needs the Android tools for .NET. See "Android" in README.md, or run build-android.sh. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <!-- Not PortWarden.Android: that would hide the Android namespace itself -->
+    <RootNamespace>PortWarden.Mobile</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationId>portwarden.companion</ApplicationId>
+    <ApplicationTitle>PortWarden</ApplicationTitle>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <!-- Nearly all phones, older 32-bit phones, and the emulator -->
+    <RuntimeIdentifiers>android-arm64;android-arm;android-x64</RuntimeIdentifiers>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PortWarden.Core/PortWarden.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The look, and the Devices and Scan pages, are the desktop app's own files -->
+    <AndroidAsset Include="../PortWarden/wwwroot/style.css" LogicalName="web/style.css" />
+    <AndroidAsset Include="../PortWarden/wwwroot/icon.svg" LogicalName="web/icon.svg" />
+    <AndroidAsset Include="../PortWarden/wwwroot/fonts/*" LogicalName="web/fonts/%(Filename)%(Extension)" />
+    <AndroidAsset Include="../PortWarden/wwwroot/js/ui.js;../PortWarden/wwwroot/js/devices.js;../PortWarden/wwwroot/js/scan.js" LogicalName="web/js/%(Filename)%(Extension)" />
+    <AndroidAsset Include="web/index.html" LogicalName="web/index.html" />
+    <AndroidAsset Include="web/js/*.js" LogicalName="web/js/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>
