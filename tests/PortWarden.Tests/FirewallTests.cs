@@ -60,8 +60,9 @@ public class FirewallTests
         if (!OperatingSystem.IsLinux()) Assert.Skip("Network namespaces only exist on Linux.");
         var rules = new FirewallRules(mode, [Tcp(8001)], [Tcp(8002)]);
 
-        var script = Path.Combine(AppContext.BaseDirectory, "firewall-lab.sh");
-        var start = new ProcessStartInfo("unshare", ["-rn", "bash", script]) { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
+        // Given as text, because inside the namespace even root may not be allowed to open the file.
+        var script = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "firewall-lab.sh"), TestContext.Current.CancellationToken);
+        var start = new ProcessStartInfo("unshare", ["-rn", "bash", "-c", script]) { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
         using var lab = Process.Start(start)!;
         try
         {
